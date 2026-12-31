@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Монтажка</title>
+  <meta name="description" content="Обрезка видео прямо на телефоне">
+  <meta name="theme-color" content="#16181c">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <input id="file" type="file" accept="video/*" hidden>
+
+  <main id="welcome" class="welcome">
+    <img class="welcome-mark" src="icons/mark.svg" alt="" width="220" height="150">
+    <h1>Монтажка</h1>
+    <p id="welcome-text">Открой видео, сдвинь края ленты и сохрани нужный кусок. Исходный файл останется как был.</p>
+    <button id="pick" class="button primary large">Выбрать видео</button>
+    <button id="install" class="button large" hidden>Установить на телефон</button>
+  </main>
+
+  <main id="editor" class="editor" hidden>
+    <header class="top">
+      <button id="close" class="icon-button" aria-label="Закрыть видео">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+      <button id="save" class="button primary" disabled>Обрезать</button>
+    </header>
+
+    <video id="player" playsinline preload="auto" disablepictureinpicture></video>
+
+    <section class="controls">
+      <div class="playback">
+        <output id="position" class="time">0:00.00</output>
+        <button id="play" class="play" aria-label="Смотреть">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="when-paused" d="M8 5v14l11-7z" />
+            <path class="when-playing" d="M6 5h4v14H6zM14 5h4v14h-4z" />
+          </svg>
+        </button>
+        <span class="remaining">Останется <span id="length" class="time"></span></span>
+      </div>
+
+      <div id="timeline" class="timeline">
+        <div class="strip">
+          <div class="frames"></div>
+          <div class="kept"></div>
+          <div class="handle handle-start" role="slider" tabindex="0" aria-label="Начало" aria-valuemin="0"></div>
+          <div class="handle handle-end" role="slider" tabindex="0" aria-label="Конец" aria-valuemin="0"></div>
+          <div class="playhead"></div>
+        </div>
+      </div>
+
+      <div class="edges">
+        <button data-edge="start" class="edge" aria-pressed="true">Начало <span class="time"></span></button>
+        <button data-edge="end" class="edge" aria-pressed="false">Конец <span class="time"></span></button>
+      </div>
+
+      <div class="nudges">
+        <button class="button" data-seconds="-1">−1 с</button>
+        <button class="button" data-frames="-1">−кадр</button>
+        <button class="button" data-frames="1">+кадр</button>
+        <button class="button" data-seconds="1">+1 с</button>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="progress-dialog">
+    <h2>Обрезаю видео</h2>
+    <progress id="progress" max="1" value="0"></progress>
+    <p><span id="percent" class="time">0%</span>. Не сворачивай приложение, пока не закончу.</p>
+    <div class="actions"><button id="cancel" class="button">Отменить</button></div>
+  </dialog>
+
+  <dialog id="done-dialog">
+    <h2>Готово</h2>
+    <p id="done-text"></p>
+    <p id="lost-audio" class="warning" hidden>Звук сохранить не получилось: браузер не умеет записывать его формат.</p>
+    <div class="actions stacked">
+      <a id="download" class="button primary">Скачать</a>
+      <button id="share" class="button" hidden>Поделиться</button>
+      <button id="back" class="button quiet">К ленте</button>
+    </div>
+  </dialog>
+
+  <dialog id="error-dialog">
+    <h2>Не получилось обрезать</h2>
+    <p id="error-text"></p>
+    <form method="dialog" class="actions"><button class="button">К ленте</button></form>
+  </dialog>
+
+  <dialog id="discard-dialog">
+    <h2>Закрыть видео?</h2>
+    <p>Края придётся выставлять заново.</p>
+    <form method="dialog" class="actions">
+      <button class="button quiet" value="stay">Остаться</button>
+      <button class="button" value="close">Закрыть</button>
+    </form>
+  </dialog>
+</body>
+</html>

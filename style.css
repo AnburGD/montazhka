@@ -1,0 +1,176 @@
+/* Жёлтый — как восковой карандаш, которым монтажёры отмечали склейки на плёнке.
+   Он достаётся только обрезке и главной кнопке. */
+:root {
+  --ink: #16181c;
+  --panel: #262a31;
+  --line: #4a505b;
+  --text: #f2f3f5;
+  --muted: #aeb4bf;
+  --marker: #ffc42e;
+  --marker-dim: #3a3320;
+  --warning: #ff8a75;
+  --handle: 20px;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--ink);
+  color: var(--text);
+  font: 16px/1.45 system-ui, Roboto, sans-serif;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1, h2, p { margin: 0; }
+h2 { font-size: 1.375rem; line-height: 1.2; }
+p { color: var(--muted); text-wrap: pretty; }
+.time { font-variant-numeric: tabular-nums; }
+.warning { color: var(--warning); }
+
+.button, .edge, .play, .icon-button {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 0;
+  border-radius: 12px;
+  min-height: 48px;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 18px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.button.primary { background: var(--marker); color: var(--ink); font-weight: 600; }
+.button.quiet { background: none; }
+.button.large { min-height: 56px; font-size: 1.0625rem; }
+.button:disabled { background: var(--panel); color: #7d8490; cursor: default; }
+:is(button, a):not(:disabled):active { filter: brightness(1.2); }
+:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+
+/* Первый экран: всё нужное внизу, под большим пальцем. */
+.welcome {
+  min-height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 16px;
+}
+.welcome-mark { margin: auto; width: 220px; height: auto; }
+h1 { font-size: 2.75rem; line-height: 1.05; letter-spacing: -0.02em; }
+.welcome p { margin-bottom: 8px; }
+
+.editor {
+  height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  display: grid;
+  grid-template: "top" auto "video" minmax(0, 1fr) "controls" auto / minmax(0, 1fr);
+}
+.top { grid-area: top; display: flex; justify-content: space-between; padding: 8px 16px 8px 8px; }
+.icon-button { width: 48px; background: none; }
+.icon-button svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+#player { grid-area: video; width: 100%; height: 100%; object-fit: contain; }
+
+.controls { grid-area: controls; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px 16px 16px; }
+
+.playback { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.playback output { font-size: 1.125rem; font-weight: 500; }
+.remaining { text-align: right; color: var(--muted); font-size: 0.875rem; }
+.play { width: 56px; height: 56px; border-radius: 50%; background: var(--text); color: var(--ink); display: grid; place-items: center; }
+.play svg { width: 30px; fill: currentColor; }
+.playing .when-paused, .editor:not(.playing) .when-playing { display: none; }
+
+/* --start, --end и --position — доли от 0 до 1, их ставит timeline.js.
+   Поля по бокам держат ручки подальше от края экрана, где Android ловит жест «назад». */
+.timeline { padding: 6px calc(var(--handle) + 12px); touch-action: none; user-select: none; cursor: pointer; }
+.strip { position: relative; height: 60px; }
+.frames { display: flex; height: 100%; background: var(--panel); border-radius: 4px; overflow: hidden; }
+.frames canvas { flex: 1; min-width: 0; height: 100%; object-fit: cover; }
+.kept {
+  position: absolute;
+  inset: 0 calc((1 - var(--end)) * 100%) 0 calc(var(--start) * 100%);
+  border-block: 3px solid var(--marker);
+}
+/* Затемняет ленту везде, кроме выбранного куска. */
+.strip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(22 24 28 / 0.75);
+  clip-path: polygon(
+    evenodd,
+    0 0, 100% 0, 100% 100%, 0 100%, 0 0,
+    calc(var(--start) * 100%) 0, calc(var(--end) * 100%) 0,
+    calc(var(--end) * 100%) 100%, calc(var(--start) * 100%) 100%, calc(var(--start) * 100%) 0
+  );
+  pointer-events: none;
+}
+.handle {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  width: var(--handle);
+  height: 100%;
+  background: linear-gradient(var(--ink), var(--ink)) center / 3px 18px no-repeat var(--marker);
+}
+.handle-start { right: calc((1 - var(--start)) * 100%); border-radius: 8px 0 0 8px; }
+.handle-end { left: calc(var(--end) * 100%); border-radius: 0 8px 8px 0; }
+.playhead {
+  position: absolute;
+  z-index: 2;
+  top: -6px;
+  bottom: -6px;
+  left: calc(var(--position) * 100%);
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(22 24 28 / 0.5);
+}
+
+.edges { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.edge { display: flex; align-items: center; justify-content: space-between; padding: 0 14px; color: var(--muted); font-size: 0.875rem; }
+.edge .time { font-size: 1rem; font-weight: 500; }
+.edge[aria-pressed="true"] { background: var(--marker-dim); color: var(--marker); }
+.nudges { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.nudges .button { padding: 0; }
+
+dialog {
+  width: min(400px, 100vw - 32px);
+  padding: 24px;
+  border: 0;
+  border-radius: 20px;
+  background: #22252b;
+  color: var(--text);
+}
+dialog[open] { display: grid; gap: 16px; }
+dialog .button:not(.primary, .quiet) { background: var(--line); }
+dialog::backdrop { background: rgb(10 11 13 / 0.7); }
+#done-text { overflow-wrap: anywhere; }
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.actions.stacked { flex-direction: column; }
+progress { width: 100%; height: 8px; appearance: none; border: 0; border-radius: 4px; overflow: hidden; background: var(--line); }
+progress::-webkit-progress-bar { background: var(--line); }
+progress::-webkit-progress-value { background: var(--marker); }
+progress::-moz-progress-bar { background: var(--marker); }
+
+/* Телефон лежит на боку: видео слева, управление справа. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .editor { grid-template: "video top" auto "video controls" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }
+  .controls { align-content: center; gap: 8px; overflow-y: auto; }
+  .welcome-mark { display: none; }
+}
