@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title>Монтажка</title>
   <meta name="description" content="Обрезка видео прямо на телефоне">
   <meta name="theme-color" content="#16181c">
@@ -56,8 +56,18 @@
       </div>
 
       <div class="edges">
-        <button data-edge="start" class="edge" aria-pressed="true">Начало <span class="time"></span></button>
-        <button data-edge="end" class="edge" aria-pressed="false">Конец <span class="time"></span></button>
+        <div class="edge" data-edge="start" role="group" aria-label="Начало">
+          <button class="edge-name" aria-pressed="true">Начало <small>мин : сек</small></button>
+          <input class="minutes" aria-label="Минуты" inputmode="numeric" enterkeyhint="next" autocomplete="off" maxlength="4">
+          <span aria-hidden="true">:</span>
+          <input class="seconds" aria-label="Секунды" inputmode="decimal" enterkeyhint="done" autocomplete="off" maxlength="6">
+        </div>
+        <div class="edge" data-edge="end" role="group" aria-label="Конец">
+          <button class="edge-name" aria-pressed="false">Конец <small>мин : сек</small></button>
+          <input class="minutes" aria-label="Минуты" inputmode="numeric" enterkeyhint="next" autocomplete="off" maxlength="4">
+          <span aria-hidden="true">:</span>
+          <input class="seconds" aria-label="Секунды" inputmode="decimal" enterkeyhint="done" autocomplete="off" maxlength="6">
+        </div>
       </div>
 
       <div class="nudges">

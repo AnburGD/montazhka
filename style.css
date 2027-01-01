@@ -33,7 +33,7 @@ p { color: var(--muted); text-wrap: pretty; }
 .time { font-variant-numeric: tabular-nums; }
 .warning { color: var(--warning); }
 
-.button, .edge, .play, .icon-button {
+.button, .play, .icon-button {
   font: inherit;
   color: var(--text);
   background: var(--panel);
@@ -143,9 +143,49 @@ h1 { font-size: 2.75rem; line-height: 1.05; letter-spacing: -0.02em; }
 }
 
 .edges { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.edge { display: flex; align-items: center; justify-content: space-between; padding: 0 14px; color: var(--muted); font-size: 0.875rem; }
-.edge .time { font-size: 1rem; font-weight: 500; }
-.edge[aria-pressed="true"] { background: var(--marker-dim); color: var(--marker); }
+.edge {
+  display: grid;
+  grid-template-columns: 2fr auto 3fr;
+  align-items: center;
+  gap: 0 6px;
+  padding: 0 10px 10px;
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--muted);
+}
+.edge.active { background: var(--marker-dim); color: var(--marker); }
+.edge-name {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}
+.edge-name small { color: var(--muted); font-size: 0.75rem; }
+.edge input {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--ink);
+  color: inherit;
+  /* Не меньше 16px: иначе iPhone приближает страницу при вводе. */
+  font: 500 1.0625rem/1 system-ui, Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.edge input:focus { outline: none; border-color: var(--marker); box-shadow: 0 0 0 1px var(--marker); }
 .nudges { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .nudges .button { padding: 0; }
 
@@ -168,8 +208,9 @@ progress::-webkit-progress-bar { background: var(--line); }
 progress::-webkit-progress-value { background: var(--marker); }
 progress::-moz-progress-bar { background: var(--marker); }
 
-/* Телефон лежит на боку: видео слева, управление справа. */
-@media (orientation: landscape) and (max-height: 600px) {
+/* Телефон лежит на боку: видео слева, управление справа. Ширина проверяется, потому что
+   с открытой клавиатурой и стоящий телефон становится «шире, чем выше». */
+@media (orientation: landscape) and (min-width: 600px) and (max-height: 600px) {
   .editor { grid-template: "video top" auto "video controls" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }
   .controls { align-content: center; gap: 8px; overflow-y: auto; }
   .welcome-mark { display: none; }

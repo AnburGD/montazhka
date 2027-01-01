@@ -21,6 +21,7 @@ export function createTimeline(root, { onEdge, onSeek, onScrub }) {
   root.addEventListener('pointerdown', (down) => {
     if (!clip || !down.isPrimary || down.button !== 0) return;
     down.preventDefault();
+    onScrub(true); // Раньше расчётов: здесь ещё может примениться время, вписанное с клавиатуры.
     const { left, width } = strip.getBoundingClientRect();
     const toX = (time) => left + (time / clip.duration) * width;
     const distance = (edge) => {
@@ -39,7 +40,6 @@ export function createTimeline(root, { onEdge, onSeek, onScrub }) {
     };
 
     root.setPointerCapture(down.pointerId);
-    onScrub(true);
     // Касание ручки только выбирает её, край сдвинется лишь вместе с пальцем.
     if (edge) onEdge(edge, clip[edge]);
     else moveTo(down.clientX);

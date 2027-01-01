@@ -22,6 +22,16 @@ export function moveEdge(clip, edge, time) {
 }
 
 /**
+ * Ставит край на вписанное время. В отличие от перетаскивания, вписанное число главнее другого края:
+ * если начало оказалось позже конца, конец уходит в конец ролика, а если конец раньше начала —
+ * начало уходит в ноль. Так можно сразу вписать следующий отрезок.
+ */
+export function placeEdge(clip, edge, time) {
+  const crossed = edge === 'start' ? time >= clip.end : time <= clip.start;
+  return moveEdge(crossed ? wholeClip(clip.duration) : clip, edge, time);
+}
+
+/**
  * Что показать в плеере. Кадр, стоящий ровно на правом крае, в результат уже не попадёт,
  * поэтому показываем последний, который попадёт.
  */
@@ -35,6 +45,22 @@ export function formatTime(seconds) {
   const minutes = Math.floor(hundredths / 6_000) % 60;
   const tail = `${two(Math.floor(hundredths / 100) % 60)}.${two(hundredths % 100)}`;
   return hours > 0 ? `${hours}:${two(minutes)}:${tail}` : `${minutes}:${tail}`;
+}
+
+/** Время для полей ввода: 67.5 → { minutes: '1', seconds: '07.50' }. */
+export function splitTime(time) {
+  const hundredths = Math.floor(time * 100 + 1e-6);
+  return {
+    minutes: String(Math.floor(hundredths / 6_000)),
+    seconds: ((hundredths % 6_000) / 100).toFixed(2).padStart(5, '0'),
+  };
+}
+
+/** Обратно в секунды. Пустое поле — это ноль, запятая — то же, что точка. Если вписано не время — null. */
+export function parseTime(minutes, seconds) {
+  const [min, sec] = [minutes, seconds].map((text) => text.trim().replace(',', '.'));
+  if ((!min && !sec) || !/^\d*$/.test(min) || !/^\d*\.?\d*$/.test(sec) || sec === '.') return null;
+  return Number(min) * 60 + Number(sec);
 }
 
 export const trimmedName = (name) => `${name.replace(/\.[^.]*$/, '') || 'video'}_trim.mp4`;

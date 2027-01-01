@@ -1,11 +1,28 @@
-import { clampToClip, clipLength, formatTime, isTrimmed, moveEdge, previewTime, wholeClip } from './clip.js';
+import {
+  clampToClip,
+  clipLength,
+  formatTime,
+  isTrimmed,
+  moveEdge,
+  parseTime,
+  placeEdge,
+  previewTime,
+  splitTime,
+  wholeClip,
+} from './clip.js';
 import { UnsupportedVideoError, clearStorage, readThumbnails, readVideo, trimVideo } from './media.js';
 import { THUMBNAIL_COUNT, createTimeline } from './timeline.js';
 
 const $ = (id) => document.getElementById(id);
 const editor = $('editor');
 const player = $('player');
-const edgeButtons = [...document.querySelectorAll('.edge')];
+const edgeCards = [...document.querySelectorAll('.edge')].map((root) => ({
+  root,
+  edge: root.dataset.edge,
+  name: root.querySelector('.edge-name'),
+  minutes: root.querySelector('.minutes'),
+  seconds: root.querySelector('.seconds'),
+}));
 
 const WELCOME_TEXT = $('welcome-text').textContent;
 const OPEN_FAILED = 'Это видео не открылось. Возможно, файл повреждён или браузер не знает такой формат. Попробуй другое.';
@@ -18,9 +35,13 @@ let position = 0;
 let result = null;
 
 const timeline = createTimeline($('timeline'), {
-  onEdge: setEdge,
+  onEdge: (edge, time) => setClip(moveEdge(clip, edge, time), edge),
   onSeek: seek,
-  onScrub: (active) => active && player.pause(),
+  onScrub(active) {
+    if (!active) return;
+    finishTyping();
+    player.pause();
+  },
 });
 
 // ---------- Открытие и закрытие ----------
@@ -191,31 +212,67 @@ player.addEventListener('seeked', () => {
 
 // ---------- Обрезка ----------
 
-function setEdge(edge, time) {
+/** Запоминает новый кусок и показывает кадр на крае, который двигали. */
+function setClip(newClip, edge) {
   player.pause();
   activeEdge = edge;
-  clip = moveEdge(clip, edge, time);
+  clip = newClip;
   render();
   seek(clip[edge]);
 }
 
-for (const button of edgeButtons) {
-  button.addEventListener('click', () => setEdge(button.dataset.edge, clip[button.dataset.edge]));
-}
-
 document.querySelector('.nudges').addEventListener('click', ({ target }) => {
   const { seconds, frames } = target.dataset;
-  if (seconds) setEdge(activeEdge, clip[activeEdge] + Number(seconds));
-  if (frames) setEdge(activeEdge, clip[activeEdge] + frames * video.frame);
+  const step = seconds ? Number(seconds) : frames * video.frame;
+  if (step) setClip(moveEdge(clip, activeEdge, clip[activeEdge] + step), activeEdge);
 });
+
+for (const { root, edge, name, minutes, seconds } of edgeCards) {
+  name.addEventListener('click', () => setClip(clip, edge));
+
+  root.addEventListener('focusin', ({ target, relatedTarget }) => {
+    if (target === name) return;
+    if (!root.contains(relatedTarget)) setClip(clip, edge);
+    // Выделяем число, чтобы новое вписывалось поверх. Не сразу: касание ещё поставит свой курсор.
+    requestAnimationFrame(() => target.select());
+  });
+
+  root.addEventListener('keydown', ({ key, target }) => {
+    if (key !== 'Enter' || target === name) return;
+    if (target === minutes) seconds.focus();
+    else seconds.blur();
+  });
+
+  // Применяем, когда вписано всё, а не после минут: иначе край прыгнет на полпути.
+  root.addEventListener('focusout', ({ relatedTarget }) => {
+    if (!video || root.contains(relatedTarget)) return;
+    const shown = splitTime(clip[edge]);
+    const time = parseTime(minutes.value, seconds.value);
+    const changed = minutes.value !== shown.minutes || seconds.value !== shown.seconds;
+    if (changed && time !== null) setClip(placeEdge(clip, edge, time), edge);
+    else render();
+  });
+}
+
+/** Закрывает клавиатуру и применяет вписанное, если касание пришлось мимо карточки с полем. */
+function finishTyping(target = null) {
+  const field = document.activeElement;
+  if (field.matches('.edge input') && !field.closest('.edge').contains(target)) field.blur();
+}
+
+document.addEventListener('click', ({ target }) => finishTyping(target), true);
 
 function render() {
   timeline.setClip(clip);
   $('length').textContent = formatTime(clipLength(clip));
   $('save').disabled = !isTrimmed(clip);
-  for (const button of edgeButtons) {
-    button.setAttribute('aria-pressed', button.dataset.edge === activeEdge);
-    button.querySelector('.time').textContent = formatTime(clip[button.dataset.edge]);
+  for (const { root, edge, name, minutes, seconds } of edgeCards) {
+    root.classList.toggle('active', edge === activeEdge);
+    name.setAttribute('aria-pressed', edge === activeEdge);
+    if (root.contains(document.activeElement) && document.activeElement !== name) continue; // Там сейчас пишут.
+    const shown = splitTime(clip[edge]);
+    minutes.value = shown.minutes;
+    seconds.value = shown.seconds;
   }
 }
 
