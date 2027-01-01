@@ -309,9 +309,10 @@ function showProgress(value) {
 $('cancel').addEventListener('click', () => running.abort());
 $('progress-dialog').addEventListener('cancel', (event) => event.preventDefault());
 
-function showResult({ file, lostAudio }) {
+function showResult({ file, duration, lostAudio }) {
   result = { file, url: URL.createObjectURL(file) };
   const megabytes = (file.size / 1e6).toLocaleString('ru', { maximumFractionDigits: 1 });
+  $('done-length').textContent = formatTime(duration);
   $('done-text').textContent = `${file.name}, ${megabytes} МБ`;
   $('lost-audio').hidden = !lostAudio;
   $('download').href = result.url;

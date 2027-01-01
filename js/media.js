@@ -60,13 +60,25 @@ export async function trimVideo({ file, input }, clip, { onProgress, signal }) {
     signal.addEventListener('abort', () => conversion.cancel(), { once: true });
     await conversion.execute();
 
+    const result = await storage.read();
     return {
-      file: new File([await storage.read()], trimmedName(file.name), { type: 'video/mp4' }),
+      file: new File([result], trimmedName(file.name), { type: 'video/mp4' }),
+      duration: await measure(result),
       lostAudio: lost.some(({ track }) => track.type === 'audio'),
     };
   } catch (error) {
     await output.cancel();
     throw error;
+  }
+}
+
+/** Длина готового файла. От выставленной может отличаться на кадр: видео нельзя разрезать посреди кадра. */
+async function measure(blob) {
+  const input = new Input({ source: new BlobSource(blob), formats: ALL_FORMATS });
+  try {
+    return await input.computeDuration();
+  } finally {
+    input.dispose();
   }
 }
 

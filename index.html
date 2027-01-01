@@ -35,14 +35,14 @@
 
     <section class="controls">
       <div class="playback">
-        <output id="position" class="time">0:00.00</output>
+        <div class="reading">Сейчас <output id="position" class="time">0:00.00</output></div>
         <button id="play" class="play" aria-label="Смотреть">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path class="when-paused" d="M8 5v14l11-7z" />
             <path class="when-playing" d="M6 5h4v14H6zM14 5h4v14h-4z" />
           </svg>
         </button>
-        <span class="remaining">Останется <span id="length" class="time"></span></span>
+        <div class="reading length">Фрагмент <output id="length" class="time"></output></div>
       </div>
 
       <div id="timeline" class="timeline">
@@ -88,6 +88,7 @@
 
   <dialog id="done-dialog">
     <h2>Готово</h2>
+    <div class="reading length">Длительность фрагмента <span id="done-length" class="time"></span></div>
     <p id="done-text"></p>
     <p id="lost-audio" class="warning" hidden>Звук сохранить не получилось: браузер не умеет записывать его формат.</p>
     <div class="actions stacked">
